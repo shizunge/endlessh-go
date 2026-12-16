@@ -1,6 +1,6 @@
 module endlessh-go
 
-go 1.27.1
+go 1.27.5
 
 require (
 	github.com/golang/glog v1.2.5
