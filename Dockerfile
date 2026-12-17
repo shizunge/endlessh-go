@@ -6,7 +6,7 @@ WORKDIR /endlessh
 RUN go mod tidy
 RUN CGO_ENABLED=0 go build -o endlessh .
 
-FROM gcr.io/distroless/base
+FROM gcr.io/distroless/static
 
 LABEL org.opencontainers.image.title=endlessh-go
 LABEL org.opencontainers.image.description="Endlessh: an SSH tarpit"
