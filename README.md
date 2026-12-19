@@ -57,7 +57,7 @@ Usage of ./endlessh-go
   -enable_prometheus
         Enable prometheus (deprecated, use prometheus_enabled)
   -geoip_supplier string
-        Supplier to obtain Geohash of IPs. Possible values are "off", "ip-api", "max-mind-db" (default "off")
+        Supplier to obtain Geohash of IPs. Possible values are "off", "ip-api", "max-mind-db", "internetdata" (default "off")
   -healthcheck
         Perform healthcheck and exit. GET healthcheck_host:healthcheck_port/health and exit 1 if status is not ok or timeout is exceeded.
   -healthcheck_enabled
@@ -68,6 +68,8 @@ Usage of ./endlessh-go
         HTTP port for healthcheck; Serves JSON with status and uptime at /health. (default "51000")
   -host string
         SSH listening address (default "0.0.0.0")
+  -internetdata_api_key string
+        Optional API key for the internetdata supplier, adding region, city and coordinates.
   -interval_ms int
         Message millisecond delay (default 1000)
   -line_length int
@@ -130,6 +132,8 @@ It listens to port `2112` and entry point is `/metrics` by default. The port and
 The endlessh-go server stores the geohash of attackers as a label on `endlessh_client_open_count`, which is also off by default. You can turn it on via the CLI argument `-geoip_supplier`. The endlessh-go uses service from [ip-api](https://ip-api.com/), which may enforce a query rate and limit commercial use. Visit their website for their terms and policies.
 
 You could also use an offline GeoIP database from [MaxMind](https://www.maxmind.com) by setting `-geoip_supplier` to _max-mind-db_ and `-max_mind_db` to the path of the database file.
+
+Or use [InternetData](https://internetdata.io) by setting `-geoip_supplier` to _internetdata_. Without a key it answers the country, and the geohash is the country's capital, as with a MaxMind Country DB. An API key, set by `-internetdata_api_key`, adds the region, city and coordinates. See its [terms](https://internetdata.io/terms) and [privacy policy](https://internetdata.io/privacy).
 
 ## Healthcheck
 

@@ -22,6 +22,7 @@ import (
 	"io/ioutil"
 	"net"
 	"net/http"
+	"net/url"
 	"strings"
 
 	"github.com/oschwald/geoip2-golang"
@@ -29,8 +30,9 @@ import (
 )
 
 type GeoOption struct {
-	GeoipSupplier     string
-	MaxMindDbFileName string
+	GeoipSupplier      string
+	MaxMindDbFileName  string
+	InternetDataApiKey string
 }
 
 func composeLocation(country string, region string, city string) string {
@@ -134,6 +136,65 @@ func geohashAndLocationFromMaxMindDb(ipAddr, maxMindDbFileName string) (string, 
 	return gh, country, location, nil
 }
 
+var internetDataBaseUrl = "https://api.internetdata.io/"
+
+type internetdata struct {
+	Error    string `json:"error"`
+	Location struct {
+		Country     string   `json:"country"`
+		CountryName string   `json:"country_name"`
+		Region      string   `json:"region"`
+		City        string   `json:"city"`
+		Latitude    *float64 `json:"latitude"`
+		Longitude   *float64 `json:"longitude"`
+	} `json:"location"`
+}
+
+func geohashAndLocationFromInternetData(ipAddr, apiKey string) (string, string, string, error) {
+	request, err := http.NewRequest(http.MethodGet, internetDataBaseUrl+url.PathEscape(ipAddr), nil)
+	if err != nil {
+		return "s000", "Unknown", "Unknown", err
+	}
+	if apiKey != "" {
+		request.Header.Set("Authorization", "Bearer "+apiKey)
+	}
+	response, err := http.DefaultClient.Do(request)
+	if err != nil {
+		return "s000", "Unknown", "Unknown", err
+	}
+	defer response.Body.Close()
+
+	body, err := ioutil.ReadAll(response.Body)
+	if err != nil {
+		return "s000", "Unknown", "Unknown", err
+	}
+
+	var geo internetdata
+	err = json.Unmarshal(body, &geo)
+	if err != nil {
+		return "s000", "Unknown", "Unknown", err
+	}
+	if response.StatusCode != http.StatusOK {
+		return "s000", "Unknown", "Unknown", fmt.Errorf("failed to query %v via internetdata: status: %v, message: %v", ipAddr, response.StatusCode, geo.Error)
+	}
+
+	countryName := geo.Location.CountryName
+	var latitude, longitude float64
+	if geo.Location.Latitude != nil && geo.Location.Longitude != nil {
+		latitude = *geo.Location.Latitude
+		longitude = *geo.Location.Longitude
+	} else if loc, ok := countryToLocation[geo.Location.Country]; ok {
+		// Without an API key only the country is answered, so use its capital, as for a MaxMind Country DB.
+		latitude = loc.Latitude
+		longitude = loc.Longitude
+	}
+	gh := geohash.EncodeAuto(latitude, longitude)
+	country := composeCountry(countryName)
+	location := composeLocation(countryName, geo.Location.Region, geo.Location.City)
+
+	return gh, country, location, nil
+}
+
 func GeohashAndLocation(ipAddr string, option GeoOption) (string, string, string, error) {
 	switch option.GeoipSupplier {
 	case "off":
@@ -142,6 +203,8 @@ func GeohashAndLocation(ipAddr string, option GeoOption) (string, string, string
 		return geohashAndLocationFromIpapi(ipAddr)
 	case "max-mind-db":
 		return geohashAndLocationFromMaxMindDb(ipAddr, option.MaxMindDbFileName)
+	case "internetdata":
+		return geohashAndLocationFromInternetData(ipAddr, option.InternetDataApiKey)
 	default:
 		return "s000", "Unknown", "Unknown", fmt.Errorf("unknown geoipSupplier %v.", option.GeoipSupplier)
 	}
