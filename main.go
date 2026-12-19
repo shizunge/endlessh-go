@@ -152,8 +152,9 @@ func main() {
 	prometheusCleanUnseenSeconds := flag.Int("prometheus_clean_unseen_seconds", 0, "Remove series if the IP is not seen for the given time. Set to 0 to disable. (default 0)")
 
 	// GeoIP flags
-	geoipSupplier := flag.String("geoip_supplier", "off", "Supplier to obtain Geohash of IPs. Possible values are \"off\", \"ip-api\", \"max-mind-db\"")
+	geoipSupplier := flag.String("geoip_supplier", "off", "Supplier to obtain Geohash of IPs. Possible values are \"off\", \"ip-api\", \"max-mind-db\", \"internetdata\"")
 	maxMindDbFileName := flag.String("max_mind_db", "", "Path to the MaxMind DB file.")
+	internetDataApiKey := flag.String("internetdata_api_key", "", "Optional API key for the internetdata supplier, adding region, city and coordinates.")
 
 	// Healthcheck flags
 	healthcheckEnabled := flag.Bool("healthcheck_enabled", false, "Enable healthcheck")
@@ -198,11 +199,11 @@ func main() {
 
 	records := metrics.StartRecording(*maxClients, prometheusEnabled, *prometheusCleanUnseenSeconds,
 		geoip.GeoOption{
-			GeoipSupplier:     *geoipSupplier,
-			MaxMindDbFileName: *maxMindDbFileName,
+			GeoipSupplier:      *geoipSupplier,
+			MaxMindDbFileName:  *maxMindDbFileName,
+			InternetDataApiKey: *internetDataApiKey,
 		})
 	clients := startSending(*maxClients, *bannerMaxLength, records)
-
 
 	interval := time.Duration(*intervalMs) * time.Millisecond
 	// Listen for incoming connections.
