@@ -131,6 +131,23 @@ The endlessh-go server stores the geohash of attackers as a label on `endlessh_c
 
 You could also use an offline GeoIP database from [MaxMind](https://www.maxmind.com) by setting `-geoip_supplier` to _max-mind-db_ and `-max_mind_db` to the path of the database file.
 
+### IP2Location LITE MMDB
+
+The `-geoip_supplier=max-mind-db` option also reads the free [IP2Location LITE](https://lite.ip2location.com) MMDB files, so no code change is needed:
+
+* [IP2Location LITE DB11 MMDB](https://download.ip2location.com/lite/ip2location/db11/IP2LOCATION-LITE-DB11.MMDB.ZIP) gives the country and city, for IPv4 and IPv6.
+* [IP2Location LITE DB1 MMDB](https://download.ip2location.com/lite/ip2location/db1/IP2LOCATION-LITE-DB1.MMDB.ZIP) gives the country only. The geohash then falls back to the country location, as with a country database.
+
+```
+./endlessh-go -prometheus_enabled -geoip_supplier=max-mind-db -max_mind_db=IP2LOCATION-LITE-DB11.MMDB
+```
+
+You can download the files directly from the links above. Registering at <https://www.ip2location.com/register?id=lite> is recommended and gives you a download token for scripted updates.
+
+The databases are updated on the 1st and 15th of each month.
+
+IP2Location LITE is licensed under [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/), which requires attribution. For example: "This product includes IP2Location LITE data available from <https://www.ip2location.com>."
+
 ## Healthcheck
 
 The endlessh-go server exposes an HTTP health endpoint when the `-healthcheck_enabled` flag is set. By default it listens on `127.0.0.1:51000` at `/health` and returns a JSON like this:
